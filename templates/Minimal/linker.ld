@@ -37,5 +37,6 @@ SECTIONS
     {
         *(COMMON)
         *(.bss .bss.*)
+        . = . + 1;
     } :data
 }

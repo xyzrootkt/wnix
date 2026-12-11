@@ -33,9 +33,8 @@ std::string decode_hex(std::string_view hex) {
             }
             throw std::runtime_error("embedded asset has invalid hexadecimal data");
         };
-        const unsigned char byte = static_cast<unsigned char>(
-            (digit(hex[index]) << 4U) | digit(hex[index + 1])
-        );
+        const unsigned char byte =
+            static_cast<unsigned char>((digit(hex[index]) << 4U) | digit(hex[index + 1]));
         result.push_back(static_cast<char>(byte));
     }
     return result;
@@ -72,21 +71,15 @@ bool valid_project_name(std::string_view name) {
     }
 
     for (const char character : name) {
-        if (!((character >= 'a' && character <= 'z') ||
-              (character >= 'A' && character <= 'Z') ||
-              (character >= '0' && character <= '9') ||
-              character == '_' || character == '-')) {
+        if (!((character >= 'a' && character <= 'z') || (character >= 'A' && character <= 'Z') ||
+              (character >= '0' && character <= '9') || character == '_' || character == '-')) {
             return false;
         }
     }
     return true;
 }
 
-void replace_all(
-    std::string& content,
-    std::string_view placeholder,
-    std::string_view replacement
-) {
+void replace_all(std::string& content, std::string_view placeholder, std::string_view replacement) {
     size_t position = 0;
     while ((position = content.find(placeholder, position)) != std::string::npos) {
         content.replace(position, placeholder.size(), replacement);
@@ -111,9 +104,7 @@ void replace_template_variables(std::string& content, std::string_view name) {
         const auto value = static_cast<unsigned char>(character);
         snake_name.push_back(static_cast<char>(std::tolower(value)));
         upper_name.push_back(static_cast<char>(std::toupper(value)));
-        title_name.push_back(
-            static_cast<char>(capitalize ? std::toupper(value) : value)
-        );
+        title_name.push_back(static_cast<char>(capitalize ? std::toupper(value) : value));
         capitalize = false;
     }
 
@@ -121,8 +112,7 @@ void replace_template_variables(std::string& content, std::string_view name) {
         {"@PROJECT_NAME_SNAKE@", snake_name},
         {"@PROJECT_NAME_UPPER@", upper_name},
         {"@PROJECT_NAME_TITLE@", title_name},
-        {"@PROJECT_NAME@", name}
-    };
+        {"@PROJECT_NAME@", name}};
     for (const auto& [placeholder, value] : variables) {
         replace_all(content, placeholder, value);
     }
@@ -135,25 +125,18 @@ int list_templates() {
     return 0;
 }
 
-int create_project(
-    std::string_view name,
-    std::string_view requested_template,
-    const std::filesystem::path& output,
-    bool initialize_git
-) {
+int create_project(std::string_view name, std::string_view requested_template,
+                   const std::filesystem::path& output, bool initialize_git) {
     if (!valid_project_name(name)) {
         throw std::invalid_argument("project name must contain only letters, numbers, '_' or '-'");
     }
 
     const auto templates = available_templates();
     const std::string wanted = lowercase(std::string(requested_template));
-    const auto template_it = std::find_if(
-        templates.begin(),
-        templates.end(),
-        [&wanted](const std::string& candidate) {
+    const auto template_it =
+        std::find_if(templates.begin(), templates.end(), [&wanted](const std::string& candidate) {
             return lowercase(candidate) == wanted;
-        }
-    );
+        });
     if (template_it == templates.end()) {
         std::string names;
         for (const auto& template_name : templates) {
@@ -162,10 +145,8 @@ int create_project(
             }
             names += template_name;
         }
-        throw std::invalid_argument(
-            "unknown template '" + std::string(requested_template) +
-            "'. Available templates: " + names
-        );
+        throw std::invalid_argument("unknown template '" + std::string(requested_template) +
+                                    "'. Available templates: " + names);
     }
 
     std::filesystem::create_directories(output);
@@ -214,13 +195,15 @@ int create_project(
         std::error_code directory_error;
         std::filesystem::current_path(destination, directory_error);
         if (directory_error) {
-            throw std::runtime_error("cannot enter project directory: " + directory_error.message());
+            throw std::runtime_error("cannot enter project directory: " +
+                                     directory_error.message());
         }
 
         const int git_status = std::system("git init --quiet");
         std::filesystem::current_path(original_directory, directory_error);
         if (directory_error) {
-            throw std::runtime_error("cannot restore working directory: " + directory_error.message());
+            throw std::runtime_error("cannot restore working directory: " +
+                                     directory_error.message());
         }
         if (git_status != 0) {
             throw std::runtime_error("git init failed; install Git or pass --no-git");
@@ -249,8 +232,7 @@ std::filesystem::path build_kernel_elf() {
     std::vector<std::filesystem::path> elf_files;
     const std::filesystem::path iso_root = "build/wnix-iso-root";
     for (auto entry = std::filesystem::recursive_directory_iterator("build");
-         entry != std::filesystem::recursive_directory_iterator();
-         ++entry) {
+         entry != std::filesystem::recursive_directory_iterator(); ++entry) {
         if (entry->is_directory() && entry->path() == iso_root) {
             entry.disable_recursion_pending();
             continue;
@@ -260,9 +242,8 @@ std::filesystem::path build_kernel_elf() {
         }
     }
     if (elf_files.size() != 1) {
-        throw std::runtime_error(
-            "expected one kernel ELF under build/, found " + std::to_string(elf_files.size())
-        );
+        throw std::runtime_error("expected one kernel ELF under build/, found " +
+                                 std::to_string(elf_files.size()));
     }
     return elf_files.front();
 }
@@ -280,50 +261,33 @@ std::filesystem::path find_limine_directory() {
         }
     }
 
-    constexpr const char* bootloader_files[] = {
-        "limine-bios.sys",
-        "limine-bios-cd.bin",
-        "limine-uefi-cd.bin"
-    };
+    constexpr const char* bootloader_files[] = {"limine-bios.sys", "limine-bios-cd.bin",
+                                                "limine-uefi-cd.bin"};
     for (const auto& candidate : candidates) {
-        const bool complete = std::all_of(
-            std::begin(bootloader_files),
-            std::end(bootloader_files),
-            [&candidate](const char* file) {
-             return std::filesystem::is_regular_file(candidate / file);
-            }
-        );
+        const bool complete =
+            std::all_of(std::begin(bootloader_files), std::end(bootloader_files),
+                        [&candidate](const char* file) {
+                            return std::filesystem::is_regular_file(candidate / file);
+                        });
         if (complete) {
             return candidate;
         }
     }
 
     throw std::runtime_error(
-        "Limine v11.x-binary files were not found; use nix develop or set WNIX_LIMINE_DIR"
-    );
+        "Limine v11.x-binary files were not found; use nix develop or set WNIX_LIMINE_DIR");
 }
 
-void copy_writable_file(
-    const std::filesystem::path& source,
-    const std::filesystem::path& destination
-) {
+void copy_writable_file(const std::filesystem::path& source,
+                        const std::filesystem::path& destination) {
     if (std::filesystem::exists(destination)) {
-        std::filesystem::permissions(
-            destination,
-            std::filesystem::perms::owner_write,
-            std::filesystem::perm_options::add
-        );
+        std::filesystem::permissions(destination, std::filesystem::perms::owner_write,
+                                     std::filesystem::perm_options::add);
     }
-    std::filesystem::copy_file(
-        source,
-        destination,
-        std::filesystem::copy_options::overwrite_existing
-    );
-    std::filesystem::permissions(
-        destination,
-        std::filesystem::perms::owner_write,
-        std::filesystem::perm_options::add
-    );
+    std::filesystem::copy_file(source, destination,
+                               std::filesystem::copy_options::overwrite_existing);
+    std::filesystem::permissions(destination, std::filesystem::perms::owner_write,
+                                 std::filesystem::perm_options::add);
 }
 
 int build_elf() {
@@ -346,32 +310,26 @@ int build_iso() {
         const auto config_path = iso_root / "limine.conf";
         std::ofstream config(config_path);
         if (!config) {
-            throw std::runtime_error("failed to create default Limine config at " + config_path.string());
+            throw std::runtime_error("failed to create default Limine config at " +
+                                     config_path.string());
         }
-        config << "timeout: 3\n\n/"
-               << elf.stem().string()
-               << "\n    protocol: limine\n"
+        config << "timeout: 3\n\n/" << elf.stem().string() << "\n    protocol: limine\n"
                << "    path: boot():/boot/kernel.elf\n";
         if (!config) {
-            throw std::runtime_error("failed to write default Limine config at " + config_path.string());
+            throw std::runtime_error("failed to write default Limine config at " +
+                                     config_path.string());
         }
         std::cout << "No limine.conf found; using a generated default boot entry for "
                   << elf.stem().string() << '\n';
     }
-    for (const char* file : {
-             "limine-bios.sys",
-             "limine-bios-cd.bin",
-             "limine-uefi-cd.bin"
-         }) {
+    for (const char* file : {"limine-bios.sys", "limine-bios-cd.bin", "limine-uefi-cd.bin"}) {
         copy_writable_file(limine_directory / file, iso_root / file);
     }
 
-    if (std::system(
-            "xorriso -as mkisofs -R -r -J -b limine-bios-cd.bin "
-            "-no-emul-boot -boot-load-size 4 -boot-info-table "
-            "--efi-boot limine-uefi-cd.bin -efi-boot-part --efi-boot-image "
-            "--protective-msdos-label -o build/wnix.iso build/wnix-iso-root"
-        ) != 0) {
+    if (std::system("xorriso -as mkisofs -R -r -J -b limine-bios-cd.bin "
+                    "-no-emul-boot -boot-load-size 4 -boot-info-table "
+                    "--efi-boot limine-uefi-cd.bin -efi-boot-part --efi-boot-image "
+                    "--protective-msdos-label -o build/wnix.iso build/wnix-iso-root") != 0) {
         throw std::runtime_error("xorriso failed to create build/wnix.iso");
     }
     if (std::system("limine bios-install build/wnix.iso") != 0) {
@@ -401,8 +359,7 @@ void print_usage(std::ostream& output) {
 }
 
 int run(int argc, char** argv) {
-    if (argc == 2 &&
-        (std::string_view(argv[1]) == "--help" || std::string_view(argv[1]) == "-h")) {
+    if (argc == 2 && (std::string_view(argv[1]) == "--help" || std::string_view(argv[1]) == "-h")) {
         print_usage(std::cout);
         return 0;
     }
@@ -447,7 +404,7 @@ int run(int argc, char** argv) {
     return create_project(name, template_name, output, initialize_git);
 }
 
-}
+} // namespace
 
 int main(int argc, char** argv) {
     try {

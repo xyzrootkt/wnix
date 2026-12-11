@@ -1,15 +1,35 @@
+#include <wnix/arch/x86_64/interrupts.hpp>
+#if defined(__x86_64__)
+#include <wnix/arch/x86_64/port_io.hpp>
+#endif
 #include <wnix/memory/page_allocator.hpp>
 #include <wnix/vga_text.hpp>
 
 #include <stddef.h>
 #include <stdint.h>
 
+static_assert(static_cast<uint8_t>(wnix::arch::x86_64::ExceptionVector::page_fault) == 14);
+static_assert(offsetof(wnix::arch::x86_64::InterruptFrame, vector) == 15 * sizeof(uint64_t));
+static_assert(sizeof(wnix::arch::x86_64::InterruptFrame) == 20 * sizeof(uint64_t));
+
+#if defined(__x86_64__)
+[[maybe_unused]] void compile_port_io_api() {
+    const auto byte = wnix::arch::x86_64::in8(0x60);
+    const auto word = wnix::arch::x86_64::in16(0x60);
+    const auto dword = wnix::arch::x86_64::in32(0x60);
+    wnix::arch::x86_64::out8(0x60, byte);
+    wnix::arch::x86_64::out16(0x60, word);
+    wnix::arch::x86_64::out32(0x60, dword);
+    wnix::arch::x86_64::io_wait();
+}
+#endif
+
 int main() {
     uint16_t cells[wnix::VgaTextMode::width * wnix::VgaTextMode::height] = {};
     wnix::VgaTextMode screen(cells);
     screen.clear();
-    if (cells[0] != wnix::VgaTextMode::make_cell(
-            ' ', wnix::VgaColor::light_gray, wnix::VgaColor::black)) {
+    if (cells[0] !=
+        wnix::VgaTextMode::make_cell(' ', wnix::VgaColor::light_gray, wnix::VgaColor::black)) {
         return 1;
     }
     if (!screen.put(79, 24, 'X', wnix::VgaColor::yellow) ||

@@ -16,6 +16,16 @@ function(wnix_install_toolchain)
     )
 
     install(
+        DIRECTORY "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/../kernel/third_party/"
+        DESTINATION "${CMAKE_INSTALL_DATADIR}/wnix/third_party"
+    )
+
+    install(
+        DIRECTORY "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/../kernel/runtime/"
+        DESTINATION "${CMAKE_INSTALL_DATADIR}/wnix/runtime"
+    )
+
+    install(
         DIRECTORY "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/../templates/"
         DESTINATION "${CMAKE_INSTALL_DATADIR}/wnix/templates"
         PATTERN "build" EXCLUDE

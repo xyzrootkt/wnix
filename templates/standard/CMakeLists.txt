@@ -1,0 +1,20 @@
+cmake_minimum_required(VERSION 3.25)
+
+project(@PROJECT_NAME@ LANGUAGES C CXX ASM)
+
+set(WNIX_ARCH "x86_64" CACHE STRING "Target architecture")
+
+include("${CMAKE_CURRENT_SOURCE_DIR}/wnix/cmake/WNIX.cmake")
+
+wnix_add_kernel(${PROJECT_NAME}
+    SOURCES
+        src/main.cpp
+
+    INCLUDE_DIRECTORIES
+        "${CMAKE_CURRENT_SOURCE_DIR}/wnix/include"
+
+    LINKER_SCRIPT "${CMAKE_CURRENT_SOURCE_DIR}/linker.ld"
+)
+
+target_compile_options(${PROJECT_NAME} PRIVATE -mcmodel=kernel)
+wnix_enable_flanterm(${PROJECT_NAME})

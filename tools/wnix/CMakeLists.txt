@@ -17,6 +17,8 @@ file(GLOB_RECURSE WNIX_EMBEDDED_ASSETS CONFIGURE_DEPENDS
     "${WNIX_SOURCE_ROOT}/templates/*"
     "${WNIX_SOURCE_ROOT}/cmake/*"
     "${WNIX_SOURCE_ROOT}/kernel/include/*"
+    "${WNIX_SOURCE_ROOT}/kernel/runtime/*"
+    "${WNIX_SOURCE_ROOT}/kernel/third_party/*"
 )
 list(FILTER WNIX_EMBEDDED_ASSETS EXCLUDE REGEX "/(build|CMakeFiles)/")
 list(FILTER WNIX_EMBEDDED_ASSETS EXCLUDE REGEX "/CMakeCache\\.txt$")

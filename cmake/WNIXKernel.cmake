@@ -37,6 +37,27 @@ function(wnix_add_kernel target)
     wnix_configure_platform(${target})
     wnix_configure_toolchain(${target})
 
+    if(WNIX_ARCH STREQUAL "x86_64")
+        if(NOT CMAKE_ASM_COMPILER_LOADED)
+            message(FATAL_ERROR
+                "wnix_add_kernel(${target}): enable ASM in the project languages"
+            )
+        endif()
+
+        set(runtime_directory "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/../runtime")
+        if(NOT IS_DIRECTORY "${runtime_directory}")
+            set(runtime_directory "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/../kernel/runtime")
+        endif()
+        target_sources(${target} PRIVATE
+            "${runtime_directory}/x86_64/interrupts.S"
+            "${runtime_directory}/x86_64/interrupts.cpp"
+        )
+        target_compile_options(${target} PRIVATE -mno-red-zone)
+        set_source_files_properties("${runtime_directory}/x86_64/interrupts.cpp"
+            PROPERTIES COMPILE_OPTIONS -mgeneral-regs-only
+        )
+    endif()
+
     if(ARG_LINKER_SCRIPT)
         target_link_options(${target} PRIVATE
             "-T${ARG_LINKER_SCRIPT}"

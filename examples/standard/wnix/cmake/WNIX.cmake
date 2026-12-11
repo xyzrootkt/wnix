@@ -1,0 +1,16 @@
+include_guard(GLOBAL)
+
+include("${CMAKE_CURRENT_LIST_DIR}/WNIXOptions.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/WNIXWarnings.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/WNIXPlatform.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/WNIXToolchain.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/WNIXKernel.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/WNIXDependencies.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/WNIXFlanterm.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/WNIXInstall.cmake")
+
+message(STATUS "WNIX configuration")
+message(STATUS "  Architecture: ${WNIX_ARCH}")
+message(STATUS "  Freestanding: ${WNIX_FREESTANDING}")
+message(STATUS "  Exceptions:   ${WNIX_ENABLE_EXCEPTIONS}")
+message(STATUS "  RTTI:         ${WNIX_ENABLE_RTTI}")

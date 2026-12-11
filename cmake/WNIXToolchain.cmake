@@ -11,8 +11,11 @@ function(wnix_configure_toolchain target)
         -fno-pic
         -fno-pie
         -fno-builtin
-        -fno-exceptions
-        -fno-rtti
+    )
+
+    target_compile_options(${target} PRIVATE
+        "$<$<COMPILE_LANGUAGE:CXX>:-fno-exceptions>"
+        "$<$<COMPILE_LANGUAGE:CXX>:-fno-rtti>"
     )
 
     target_compile_definitions(${target} PRIVATE

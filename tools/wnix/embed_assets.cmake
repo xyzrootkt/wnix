@@ -10,6 +10,8 @@ set(asset_groups
     "templates|templates"
     "cmake|wnix/cmake"
     "kernel/include|wnix/include"
+    "kernel/runtime|wnix/runtime"
+    "kernel/third_party|wnix/third_party"
 )
 
 foreach(asset_group IN LISTS asset_groups)

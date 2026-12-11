@@ -6,6 +6,7 @@ include("${CMAKE_CURRENT_LIST_DIR}/WNIXPlatform.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/WNIXToolchain.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/WNIXKernel.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/WNIXDependencies.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/WNIXFlanterm.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/WNIXInstall.cmake")
 
 message(STATUS "WNIX configuration")

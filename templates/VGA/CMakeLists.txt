@@ -15,3 +15,5 @@ wnix_add_kernel(${PROJECT_NAME}
 
     LINKER_SCRIPT "${CMAKE_CURRENT_SOURCE_DIR}/linker.ld"
 )
+
+target_compile_options(${PROJECT_NAME} PRIVATE -mcmodel=kernel)

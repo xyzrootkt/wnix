@@ -7,28 +7,16 @@ After the console is initialized, use the wnix output wrappers:
 ```cpp
 wnix::write("Hello, ");
 wnix::writeln("World!");
+wnix::write_hex(0xB8000);
+wnix::writef("decimal=%u hex=%08x\n", 42U, 42U);
 ```
 
-The template initializes the x86_64 IDT and legacy PIC during startup. IRQ lines remain masked
-until explicitly enabled. Port I/O is available from
-`<wnix/arch/x86_64/port_io.hpp>`:
-
-```cpp
-#include <cstdint>
-
-#include <wnix/arch/x86_64/interrupts.hpp>
-#include <wnix/arch/x86_64/port_io.hpp>
-
-void keyboard_irq(wnix::arch::x86_64::InterruptFrame&) noexcept {
-    const auto scancode = wnix::arch::x86_64::in8(0x60);
-    (void)scancode;
-}
-
-void initialize_keyboard() {
-    wnix::arch::x86_64::set_irq_handler(1, keyboard_irq);
-    wnix::arch::x86_64::enable_irq(1);
-}
-```
+The template initializes the x86_64 IDT and legacy PIC, registers a fatal handler for CPU
+exceptions, and enables IRQ1 for a basic PS/2 keyboard example. Exceptions report the vector,
+error code, and instruction pointer before halting. The keyboard handler reads port `0x60` and
+passes the scancode to the main loop for display. It keeps only one pending scancode, so rapid
+input may be coalesced. Port I/O helpers are available from
+`<wnix/arch/x86_64/port_io.hpp>`.
 
 ```sh
 wnix elf

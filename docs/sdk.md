@@ -33,10 +33,18 @@ The `standard` template requests a Limine framebuffer and initializes Flanterm w
 wnix::write("Hello, ");
 wnix::writeln("World!");
 wnix::writeln();
+wnix::write("Value: ");
+wnix::write_decimal(42);
+wnix::writeln();
+wnix::writef("Hex value: %08x\n", 42U);
 ```
 
 The write functions return `false` if initialization has not succeeded. Additional helpers include
-`flush`, `clear`, foreground/background color selection, `reset_text_colors`, and `dimensions`.
+`write_hex` (lowercase hexadecimal, with an optional `0x` prefix), `write_decimal`, and `writef`,
+as well as `flush`, `clear`, foreground/background color selection, `reset_text_colors`, and
+`dimensions`. `writef` supports `%s`, `%c`, `%d`/`%i`, `%u`, `%o`, `%x`/`%X`, `%p`, and `%%`;
+`l`, `ll`, and `z` length modifiers and right-aligned widths up to 64 are supported for values.
+Unsupported format specifiers return `false`. Newlines written through `writef` use CRLF.
 Colors are selected with `wnix::ConsoleColor`.
 
 Console initialization accepts a Limine framebuffer descriptor and currently requires RGB, 32-bit

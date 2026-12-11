@@ -21,6 +21,13 @@ wnix new NAME --template TEMPLATE [--output DIRECTORY] [--no-git]
 The command refuses to overwrite an existing destination. Generated projects include their own
 SDK and vendored dependencies.
 
+## `wnix update`
+
+Run this from a generated project root to refresh the bundled SDK headers and runtime sources in
+`wnix/include/` and `wnix/runtime/` using the assets embedded in the current CLI executable.
+Matching files are overwritten; additional project files are left untouched. CMake modules and
+vendored dependencies are not changed.
+
 ## `wnix elf`
 
 Run CMake configuration and build in the current kernel project, then report its ELF path. The

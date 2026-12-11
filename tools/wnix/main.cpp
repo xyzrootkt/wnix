@@ -125,6 +125,52 @@ int list_templates() {
     return 0;
 }
 
+int update_sdk() {
+    if (!std::filesystem::is_regular_file("CMakeLists.txt")) {
+        throw std::runtime_error("run this command from a wnix project directory");
+    }
+    if (!std::filesystem::is_directory("wnix")) {
+        throw std::runtime_error("wnix SDK directory not found in this project");
+    }
+
+    size_t updated_headers = 0;
+    size_t updated_runtime = 0;
+    for (const auto& asset : wnix_cli::assets) {
+        const std::string_view asset_path(asset.path);
+        const bool is_header = asset_path.starts_with("wnix/include/");
+        const bool is_runtime = asset_path.starts_with("wnix/runtime/");
+        if (!is_header && !is_runtime) {
+            continue;
+        }
+
+        const std::filesystem::path destination(asset_path);
+        std::filesystem::create_directories(destination.parent_path());
+        const std::string content = decode_hex(asset.hex);
+        std::ofstream file(destination, std::ios::binary | std::ios::trunc);
+        if (!file) {
+            throw std::runtime_error("cannot update SDK file: " + destination.string());
+        }
+        file.write(content.data(), static_cast<std::streamsize>(content.size()));
+        if (!file) {
+            throw std::runtime_error("cannot write SDK file: " + destination.string());
+        }
+
+        if (is_header) {
+            ++updated_headers;
+        } else {
+            ++updated_runtime;
+        }
+    }
+
+    if (updated_headers == 0 || updated_runtime == 0) {
+        throw std::runtime_error("embedded SDK headers or runtime files are missing");
+    }
+
+    std::cout << "Updated wnix SDK: " << updated_headers << " headers and " << updated_runtime
+              << " runtime files\n";
+    return 0;
+}
+
 int create_project(std::string_view name, std::string_view requested_template,
                    const std::filesystem::path& output, bool initialize_git) {
     if (!valid_project_name(name)) {
@@ -354,6 +400,7 @@ void print_usage(std::ostream& output) {
     output << "usage:\n"
            << "  wnix templates\n"
            << "  wnix new NAME --template TEMPLATE [--output DIRECTORY] [--no-git]\n"
+           << "  wnix update\n"
            << "  wnix elf\n"
            << "  wnix iso\n";
 }
@@ -366,6 +413,9 @@ int run(int argc, char** argv) {
 
     if (argc == 2 && std::string_view(argv[1]) == "templates") {
         return list_templates();
+    }
+    if (argc == 2 && std::string_view(argv[1]) == "update") {
+        return update_sdk();
     }
     if (argc == 2 && std::string_view(argv[1]) == "elf") {
         return build_elf();

@@ -26,6 +26,9 @@ The C++ CLI embeds template, CMake, SDK headers, and Flanterm source into its ex
 
 `wnix elf` builds the project and reports its ELF path. `wnix iso` builds a hybrid BIOS/UEFI Limine ISO named after the project under `build/` and requires Limine v11.x-binary plus `xorriso`. If the project has no `limine.conf`, wnix generates a default boot entry in the ISO staging directory. The Nix dev shell provides the required tools; outside Nix, set `WNIX_LIMINE_DIR` to the directory containing the Limine boot files and ensure `limine` and `xorriso` are on `PATH`.
 
+Run `wnix update` from a generated project root to refresh its bundled SDK headers and runtime
+sources from the current CLI's embedded assets.
+
 ## SDK headers
 
 Include `wnix/vga_text.hpp` for writing characters to the VGA text buffer at `0xB8000`. `wnix/memory/page_allocator.hpp` provides a `PageAllocator` for managing 4 KiB physical pages. The allocator uses caller-provided bitmap storage; initialize it, add usable memory regions, and reserve memory occupied by the kernel, firmware data, or other boot-time structures before allocating.

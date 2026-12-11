@@ -13,6 +13,9 @@ enum class ConsoleColor : std::uint8_t { black, red, green, brown, blue, magenta
 [[nodiscard]] bool initialize_console(const limine_framebuffer& framebuffer);
 bool write(std::string_view text);
 bool write(char character);
+bool write_hex(std::uint64_t value, bool prefix = true);
+bool write_decimal(std::uint64_t value);
+bool writef(const char* format, ...);
 bool writeln(std::string_view text);
 bool writeln();
 bool flush();

@@ -1,10 +1,13 @@
 #include <wnix/arch/x86_64/interrupts.hpp>
+#include <wnix/arch/x86_64/port_io.hpp>
 #include <wnix/console.hpp>
 #include <wnix/limine.h>
 
 #include <cstdint>
 
 namespace {
+
+using wnix::arch::x86_64::InterruptFrame;
 
 __attribute__((
     used, section(".limine_requests_start"))) volatile uint64_t limine_requests_start_marker[] =
@@ -21,10 +24,31 @@ __attribute__((used,
                section(".limine_requests_end"))) volatile uint64_t limine_requests_end_marker[] =
     LIMINE_REQUESTS_END_MARKER;
 
+volatile bool console_ready = false;
+volatile bool keyboard_scancode_pending = false;
+volatile std::uint8_t pending_keyboard_scancode = 0;
+
 [[noreturn]] void halt() {
+    wnix::arch::x86_64::disable_interrupts();
     for (;;) {
         asm volatile("hlt");
     }
+}
+
+void exception_handler(InterruptFrame& frame) noexcept {
+    if (console_ready) {
+        wnix::writef("Fatal CPU exception: vector %llu, error %llu, RIP ",
+                     static_cast<unsigned long long>(frame.vector),
+                     static_cast<unsigned long long>(frame.error_code));
+        wnix::write_hex(frame.rip);
+        wnix::writeln();
+    }
+    halt();
+}
+
+void keyboard_irq_handler(InterruptFrame&) noexcept {
+    pending_keyboard_scancode = wnix::arch::x86_64::in8(0x60);
+    keyboard_scancode_pending = true;
 }
 
 } // namespace
@@ -35,6 +59,12 @@ extern "C" void kmain() {
     }
 
     wnix::arch::x86_64::initialize_interrupts();
+
+    for (std::uint8_t vector = 0; vector < wnix::arch::x86_64::exception_vector_count; ++vector) {
+        if (!wnix::arch::x86_64::set_interrupt_handler(vector, exception_handler)) {
+            halt();
+        }
+    }
 
     const auto* response = framebuffer_request.response;
     if (response == nullptr || response->framebuffer_count == 0 ||
@@ -47,13 +77,33 @@ extern "C" void kmain() {
         halt();
     }
 
-    if (!wnix::writeln("Standard framebuffer console")) {
+    console_ready = true;
+
+    if (!wnix::writeln("Standard framebuffer console") ||
+        !wnix::writeln("Press a key to see its PS/2 scancode.")) {
+        halt();
+    }
+
+    if (!wnix::arch::x86_64::set_irq_handler(1, keyboard_irq_handler) ||
+        !wnix::arch::x86_64::enable_irq(1)) {
         halt();
     }
 
     wnix::arch::x86_64::enable_interrupts();
 
     for (;;) {
-        asm volatile("hlt");
+        wnix::arch::x86_64::disable_interrupts();
+        if (!keyboard_scancode_pending) {
+            asm volatile("sti; hlt" : : : "memory");
+            continue;
+        }
+
+        const auto scancode = pending_keyboard_scancode;
+        keyboard_scancode_pending = false;
+        wnix::arch::x86_64::enable_interrupts();
+
+        if (!wnix::writef("Keyboard scancode: %02x\n", static_cast<unsigned int>(scancode))) {
+            halt();
+        }
     }
 }

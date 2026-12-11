@@ -1,4 +1,7 @@
 #include <wnix/console.hpp>
+#if defined(__x86_64__)
+#include <wnix/arch/x86_64/interrupts.hpp>
+#endif
 
 #include <flanterm.h>
 
@@ -11,7 +14,8 @@ struct flanterm_context {};
 
 namespace wnix::detail {
 extern flanterm_context* console_context;
-}
+int scan_buffer(const char* input, const char* format, ...);
+} // namespace wnix::detail
 
 namespace {
 
@@ -31,6 +35,24 @@ namespace wnix::detail {
 flanterm_context* console_context = nullptr;
 
 } // namespace wnix::detail
+
+#if defined(__x86_64__)
+namespace wnix::arch::x86_64 {
+
+bool set_interrupt_handler(std::uint8_t, InterruptHandler) noexcept {
+    return false;
+}
+
+bool enable_irq(std::uint8_t) noexcept {
+    return false;
+}
+
+void disable_interrupts() noexcept {}
+
+void enable_interrupts() noexcept {}
+
+} // namespace wnix::arch::x86_64
+#endif
 
 extern "C" void flanterm_write(flanterm_context*, const char* text, std::size_t count) {
     output.append(text, count);
@@ -89,5 +111,27 @@ int main() {
     if (wnix::writef("")) {
         return 9;
     }
+#if defined(__x86_64__)
+    int input = 0;
+    if (wnix::scanf("%d", &input) != -1) {
+        return 10;
+    }
+
+    int signed_value = 0;
+    unsigned int hex_value = 0;
+    char word[8] = {};
+    char character = '\0';
+    if (wnix::detail::scan_buffer("-42 0x2a kernel Z", "%d %x %7s %c", &signed_value, &hex_value,
+                                  word, &character) != 4 ||
+        signed_value != -42 || hex_value != 42 || std::string_view(word) != "kernel" ||
+        character != 'Z') {
+        return 11;
+    }
+
+    char unbounded[8] = {};
+    if (wnix::detail::scan_buffer("unsafe", "%s", unbounded) != 0) {
+        return 12;
+    }
+#endif
     return 0;
 }

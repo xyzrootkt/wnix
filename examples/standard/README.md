@@ -7,8 +7,6 @@ After the console is initialized, use the wnix output wrappers:
 ```cpp
 wnix::write("Hello, ");
 wnix::writeln("World!");
-wnix::write_hex(0xB8000);
-wnix::writef("decimal=%u hex=%08x\n", 42U, 42U);
 ```
 
 The template initializes the x86_64 IDT and legacy PIC, registers a fatal handler for CPU

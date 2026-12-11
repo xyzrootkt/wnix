@@ -218,6 +218,10 @@ int create_project(std::string_view name, std::string_view requested_template,
 
         std::string content = decode_hex(asset.hex);
         replace_template_variables(content, name);
+        if (relative_path == ".clangd") {
+            replace_all(content, "CompilationDatabase: ../../build", "CompilationDatabase: build");
+            replace_all(content, "-I../../../kernel/include", "-Iwnix/include");
+        }
 
         const std::filesystem::path destination_path = destination / relative_path;
         std::filesystem::create_directories(destination_path.parent_path());

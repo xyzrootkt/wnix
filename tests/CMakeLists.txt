@@ -8,7 +8,10 @@ endif()
 
 add_test(NAME wnix_sdk_tests COMMAND wnix_sdk_tests)
 
-add_executable(wnix_console_tests console_tests.cpp "${PROJECT_SOURCE_DIR}/kernel/runtime/flanterm.cpp")
+add_executable(wnix_console_tests
+    console_tests.cpp
+    "${PROJECT_SOURCE_DIR}/kernel/runtime/flanterm.cpp"
+)
 target_include_directories(wnix_console_tests PRIVATE
     "${PROJECT_SOURCE_DIR}/kernel/include"
     "${PROJECT_SOURCE_DIR}/kernel/third_party/flanterm/src"

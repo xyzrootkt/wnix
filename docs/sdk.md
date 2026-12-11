@@ -1,8 +1,9 @@
 # SDK APIs
 
 Headers are installed under `include/wnix` and copied into each generated project's `wnix/include`
-directory. Kernel APIs are freestanding; the SDK does not bundle a C++ runtime or automatically
-discover and reserve the kernel's physical memory.
+directory. The startup runtime runs global C++ constructors before calling `kmain`, but the SDK does
+not bundle a full C++ standard library or automatically discover and reserve the kernel's physical
+memory.
 
 ## VGA text output
 
@@ -43,12 +44,35 @@ The write functions return `false` if initialization has not succeeded. Addition
 `write_hex` (lowercase hexadecimal, with an optional `0x` prefix), `write_decimal`, and `writef`,
 as well as `flush`, `clear`, foreground/background color selection, `reset_text_colors`, and
 `dimensions`. `writef` supports `%s`, `%c`, `%d`/`%i`, `%u`, `%o`, `%x`/`%X`, `%p`, and `%%`;
-`l`, `ll`, and `z` length modifiers and right-aligned widths up to 64 are supported for values.
-Unsupported format specifiers return `false`. Newlines written through `writef` use CRLF.
+`l`, `ll`, and `z` length modifiers and right-aligned widths up to 64 are supported. Pass arguments
+matching their format specifiers. Unsupported format specifiers return `false`. Newlines written
+through `writef` use CRLF.
 Colors are selected with `wnix::ConsoleColor`.
 
 Console initialization accepts a Limine framebuffer descriptor and currently requires RGB, 32-bit
 pixels. The Flanterm runtime supports one console context.
+
+## Formatted input
+
+After `wnix::arch::x86_64::initialize_interrupts()`, call `wnix::initialize_input()` before
+enabling interrupts. This installs the keyboard IRQ handler and initializes COM1 input. The
+one-argument `wnix::scanf(format, ...)` reads from `wnix::stdin` (the PS/2 keyboard); pass
+`wnix::serin` to read from COM1:
+
+```cpp
+int number = 0;
+wnix::scanf(wnix::stdin, "%d", &number);
+
+char name[32];
+wnix::scanf(wnix::serin, "%31s", name);
+```
+
+Input is read one line per call, echoed to the framebuffer when available, and supports backspace
+editing. The scanner returns the number of assigned fields, or `-1` if input is uninitialized or
+the source is invalid. Supported conversions are `%d`, `%i`, `%u`, `%o`, `%x`/`%X`, `%p`, `%c`,
+`%s`, and `%%`, with `hh`, `h`, `l`, `ll`, and `z` integer length modifiers. `%s` requires an
+explicit field width to bound writes; for example, use `%31s` for a 32-byte buffer. The line
+buffer holds up to 255 characters. Floating-point conversions and scansets are not supported.
 
 ## Physical page allocator
 
@@ -84,3 +108,24 @@ page.
 The allocator is single-threaded and only manages the range provided to `initialize`. Integrate it
 with Limine's memory map and reserve the kernel, bootloader data, bitmap, and other occupied memory
 before allocating pages.
+
+## Serial diagnostics and panic handling
+
+`<wnix/arch/x86_64/serial.hpp>` provides `SerialPort`, a polling 16550 UART writer that defaults to
+COM1 (`0x3f8`) and configures 38400 baud, 8N1. Initialize it before use; each transmit wait is
+bounded, so an unavailable UART does not block the kernel indefinitely:
+
+```cpp
+#include <wnix/arch/x86_64/serial.hpp>
+
+wnix::arch::x86_64::SerialPort serial;
+serial.initialize();
+serial.writeln("Kernel booting");
+serial.write_hex(0xB8000);
+serial.writeln();
+```
+
+`<wnix/debug/panic.hpp>` provides `wnix::debug::panic(serial, message)`, which reports the panic
+to serial and to the framebuffer console if it has been initialized, disables interrupts, and
+halts the CPU. `wnix::debug::halt()` is available when a caller has already emitted its own
+diagnostic. These APIs require x86_64 kernel privilege and port I/O access.

@@ -49,6 +49,7 @@ function(wnix_add_kernel target)
             set(runtime_directory "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/../kernel/runtime")
         endif()
         target_sources(${target} PRIVATE
+            "${runtime_directory}/main.cpp"
             "${runtime_directory}/x86_64/interrupts.S"
             "${runtime_directory}/x86_64/interrupts.cpp"
         )

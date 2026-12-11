@@ -3,7 +3,9 @@
 #include <wnix/console.hpp>
 #include <wnix/limine.h>
 
+#include <cstddef>
 #include <cstdint>
+#include <string_view>
 
 namespace {
 
@@ -35,12 +37,24 @@ volatile std::uint8_t pending_keyboard_scancode = 0;
     }
 }
 
+bool write_hex(std::uint64_t value) {
+    constexpr char digits[] = "0123456789abcdef";
+    char text[16];
+    for (std::size_t index = 0; index < sizeof(text); ++index) {
+        const auto shift = static_cast<unsigned>((sizeof(text) - index - 1) * 4);
+        text[index] = digits[(value >> shift) & 0xfU];
+    }
+    return wnix::write("0x") && wnix::write(std::string_view(text, sizeof(text)));
+}
+
 void exception_handler(InterruptFrame& frame) noexcept {
     if (console_ready) {
-        wnix::writef("Fatal CPU exception: vector %llu, error %llu, RIP ",
-                     static_cast<unsigned long long>(frame.vector),
-                     static_cast<unsigned long long>(frame.error_code));
-        wnix::write_hex(frame.rip);
+        wnix::write("Fatal CPU exception, vector ");
+        write_hex(frame.vector);
+        wnix::write(", error ");
+        write_hex(frame.error_code);
+        wnix::write(", RIP ");
+        write_hex(frame.rip);
         wnix::writeln();
     }
     halt();
@@ -102,7 +116,7 @@ extern "C" void kmain() {
         keyboard_scancode_pending = false;
         wnix::arch::x86_64::enable_interrupts();
 
-        if (!wnix::writef("Keyboard scancode: %02x\n", static_cast<unsigned int>(scancode))) {
+        if (!wnix::write("Keyboard scancode: ") || !write_hex(scancode) || !wnix::writeln()) {
             halt();
         }
     }

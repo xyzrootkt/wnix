@@ -13,8 +13,8 @@ starter templates.
   boot an ISO.
 - [CLI reference](cli.md): commands, options, output paths, and Limine requirements.
 - [Templates](templates.md): choose and customize `Minimal`, `VGA`, or `standard`.
-- [SDK APIs](sdk.md): framebuffer console, VGA text output, and physical page allocation.
-- [x86_64 interrupts and ports](x86_64.md): exceptions, legacy PIC IRQs, and port I/O.
+- [SDK APIs](sdk.md): framebuffer console, VGA text output, physical page allocation, and panic handling.
+- [x86_64 interrupts and ports](x86_64.md): exceptions, legacy PIC IRQs, port I/O, and serial diagnostics.
 - [Development](development.md): build, test, format, and install the SDK.
 
 ## Scope

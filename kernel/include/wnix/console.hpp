@@ -9,8 +9,15 @@
 namespace wnix {
 
 enum class ConsoleColor : std::uint8_t { black, red, green, brown, blue, magenta, cyan, grey };
+enum class InputSource : std::uint8_t { keyboard, serial };
+
+inline constexpr InputSource stdin = InputSource::keyboard;
+inline constexpr InputSource serin = InputSource::serial;
 
 [[nodiscard]] bool initialize_console(const limine_framebuffer& framebuffer);
+[[nodiscard]] bool initialize_input() noexcept;
+int scanf(const char* format, ...);
+int scanf(InputSource source, const char* format, ...);
 bool write(std::string_view text);
 bool write(char character);
 bool write_hex(std::uint64_t value, bool prefix = true);

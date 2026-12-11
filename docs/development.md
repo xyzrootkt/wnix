@@ -37,7 +37,8 @@ The default installation prefix is `~/.local/share/wnix`. Override it at configu
 - `tools/wnix/` implements the C++ CLI and embeds assets from templates, CMake modules, headers,
   runtime sources, and vendored dependencies.
 - `kernel/include/wnix/` contains public SDK headers.
-- `kernel/runtime/` contains freestanding runtime sources, including x86_64 interrupt stubs.
+- `kernel/runtime/` contains freestanding startup code, including C++ constructor initialization
+  and x86_64 interrupt stubs.
 - `cmake/` contains kernel and dependency helpers.
 - `templates/` contains projects embedded by the CLI.
 - `tests/` contains host-side API tests.

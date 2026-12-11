@@ -1,6 +1,8 @@
 #include <wnix/arch/x86_64/interrupts.hpp>
 #if defined(__x86_64__)
 #include <wnix/arch/x86_64/port_io.hpp>
+#include <wnix/arch/x86_64/serial.hpp>
+#include <wnix/debug/panic.hpp>
 #endif
 #include <wnix/memory/page_allocator.hpp>
 #include <wnix/vga_text.hpp>
@@ -21,6 +23,18 @@ static_assert(sizeof(wnix::arch::x86_64::InterruptFrame) == 20 * sizeof(uint64_t
     wnix::arch::x86_64::out16(0x60, word);
     wnix::arch::x86_64::out32(0x60, dword);
     wnix::arch::x86_64::io_wait();
+}
+
+[[maybe_unused]] void compile_serial_api() {
+    wnix::arch::x86_64::SerialPort serial;
+    serial.initialize();
+    serial.initialized();
+    serial.write('x');
+    serial.write("text");
+    serial.writeln("line");
+    serial.writeln();
+    serial.write_hex(0x1234);
+    serial.write_decimal(1234);
 }
 #endif
 

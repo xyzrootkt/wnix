@@ -36,8 +36,7 @@ std::string shell_quote(const std::filesystem::path& path) {
 
 bool valid_sdk_paths(const SdkPaths& paths) {
     const std::filesystem::path main_module = paths.cmake_directory / "WNIX.cmake";
-    const std::filesystem::path flanterm_module =
-        paths.cmake_directory / "WNIXFlanterm.cmake";
+    const std::filesystem::path flanterm_module = paths.cmake_directory / "WNIXFlanterm.cmake";
     if (!std::filesystem::is_regular_file(main_module) ||
         !std::filesystem::is_regular_file(flanterm_module) ||
         !std::filesystem::is_directory(paths.include_directory)) {
@@ -49,8 +48,7 @@ bool valid_sdk_paths(const SdkPaths& paths) {
     }
     std::string flanterm_content((std::istreambuf_iterator<char>(flanterm)),
                                  std::istreambuf_iterator<char>());
-    return flanterm_content.find("function(wnix_enable_flanterm target) if") ==
-               std::string::npos &&
+    return flanterm_content.find("function(wnix_enable_flanterm target) if") == std::string::npos &&
            flanterm_content.find("${ flanterm_sources") == std::string::npos;
 }
 
@@ -468,6 +466,39 @@ int run_iso() {
     return 0;
 }
 
+int build_docs() {
+    std::vector<std::filesystem::path> candidates;
+    std::filesystem::path ancestor = std::filesystem::current_path();
+    for (int depth = 0; depth < 6 && !ancestor.empty();
+         ++depth, ancestor = ancestor.parent_path()) {
+        candidates.push_back(ancestor / "docs/Doxyfile");
+    }
+    if (const char* home = std::getenv("HOME")) {
+        candidates.push_back(std::filesystem::path(home) /
+                             ".local/share/wnix/share/wnix/docs/Doxyfile");
+    }
+
+    std::filesystem::path config;
+    for (const auto& candidate : candidates) {
+        if (std::filesystem::is_regular_file(candidate)) {
+            config = candidate;
+            break;
+        }
+    }
+    if (config.empty()) {
+        throw std::runtime_error("Doxygen configuration not found");
+    }
+    if (std::system("doxygen --version >/dev/null 2>&1") != 0) {
+        throw std::runtime_error("doxygen is not installed");
+    }
+    const std::string command = "doxygen " + shell_quote(config);
+    if (std::system(command.c_str()) != 0) {
+        throw std::runtime_error("Doxygen documentation build failed");
+    }
+    std::cout << "Built documentation: build/docs/html/index.html\n";
+    return 0;
+}
+
 void print_usage(std::ostream& output) {
     output << "usage:\n"
            << "  wnix templates\n"
@@ -475,7 +506,8 @@ void print_usage(std::ostream& output) {
            << "  wnix update\n"
            << "  wnix elf\n"
            << "  wnix iso\n"
-           << "  wnix run\n";
+           << "  wnix run\n"
+           << "  wnix docs\n";
 }
 
 int run(int argc, char** argv) {
@@ -498,6 +530,9 @@ int run(int argc, char** argv) {
     }
     if (argc == 2 && std::string_view(argv[1]) == "run") {
         return run_iso();
+    }
+    if (argc == 2 && std::string_view(argv[1]) == "docs") {
+        return build_docs();
     }
 
     if (argc < 2 || std::string_view(argv[1]) != "new" || argc < 3) {

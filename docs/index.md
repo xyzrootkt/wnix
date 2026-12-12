@@ -17,6 +17,11 @@ starter templates.
 - [x86_64 interrupts and ports](x86_64.md): exceptions, legacy PIC IRQs, port I/O, and serial diagnostics.
 - [Development](development.md): build, test, format, and install the SDK.
 
+## API reference
+
+Run `make docs` or `cmake --build build --target wnix_docs` to generate searchable, dynamic Doxygen
+HTML from the SDK headers. The output is written to `build/docs/html/index.html`.
+
 ## Scope
 
 Generated kernels currently target x86_64 and use higher-half ELF load segments with Limine. The

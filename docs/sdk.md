@@ -55,6 +55,26 @@ Colors are selected with `wnix::ConsoleColor`.
 Console initialization accepts a Limine framebuffer descriptor and currently requires RGB, 32-bit
 pixels. The Flanterm runtime supports one console context.
 
+Direct framebuffer access and text RGB colors are available after initialization:
+
+```cpp
+wnix::FramebufferInfo fb;
+if (wnix::framebuffer_info(fb)) {
+    wnix::set_pixel(10, 10, 255, 128, 64);
+    wnix::fill_rect(20, 20, 100, 40, 32, 64, 128);
+}
+
+wnix::set_foreground_rgb(255, 128, 64);
+wnix::writeln("Custom foreground");
+wnix::set_background_rgb(32, 64, 128);
+wnix::writeln("Custom background");
+wnix::reset_text_colors();
+```
+
+RGB text colors are mapped to the closest ANSI/Flanterm palette entry. Pixel coordinates and
+rectangle bounds are clipped to the framebuffer. `clear_framebuffer(red, green, blue)` fills the
+entire framebuffer with an RGB color.
+
 ## Formatted input
 
 After `wnix::arch::x86_64::initialize_interrupts()`, call `wnix::initialize_input()` before

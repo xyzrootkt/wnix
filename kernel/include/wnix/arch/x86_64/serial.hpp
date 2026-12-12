@@ -10,6 +10,7 @@ namespace wnix::arch::x86_64 {
 
 class SerialPort {
   public:
+    /** Default COM1 base port. */
     static constexpr std::uint16_t com1 = 0x3f8;
 
     explicit constexpr SerialPort(std::uint16_t base = com1) noexcept : base_(base) {}

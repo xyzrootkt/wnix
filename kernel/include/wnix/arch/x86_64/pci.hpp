@@ -18,6 +18,7 @@ struct PciDevice {
     std::uint8_t prog_if;
 };
 
+/** Reads one 32-bit PCI configuration-space register. */
 inline std::uint32_t pci_config_read32(std::uint8_t bus, std::uint8_t device, std::uint8_t function,
                                        std::uint8_t offset) noexcept {
     const std::uint32_t address = 0x80000000U | (static_cast<std::uint32_t>(bus) << 16U) |

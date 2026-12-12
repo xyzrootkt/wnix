@@ -7,6 +7,10 @@
 
 namespace wnix::memory {
 
+/**
+ * Adds only usable Limine memory-map regions that intersect the allocator range.
+ * Partial boundary pages remain reserved.
+ */
 inline bool add_limine_usable_regions(PageAllocator& allocator,
                                       const limine_memmap_response& memory_map) noexcept {
     if (!allocator.initialized() || memory_map.entry_count == 0 || memory_map.entries == nullptr) {

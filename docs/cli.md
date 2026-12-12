@@ -47,3 +47,8 @@ wnix searches for the required Limine boot files in `$WNIX_LIMINE_DIR` and then
 
 Build the kernel, create its ISO, and launch `qemu-system-x86_64` with a 256 MiB RAM limit,
 COM1 attached to the terminal, and the generated ISO as the boot CD.
+
+## `wnix docs`
+
+Generate searchable Doxygen HTML in `build/docs/html/index.html`. Doxygen must be installed on
+`PATH`; the Nix development shell provides it.

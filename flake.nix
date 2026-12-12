@@ -70,6 +70,7 @@
             gdb
             ninja
             qemu
+            doxygen
             xorriso
           ])
           ++ [

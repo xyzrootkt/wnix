@@ -14,6 +14,7 @@ class VirtualFileSystem {
     static constexpr std::size_t maximum_path = 128;
     static constexpr std::size_t maximum_open_files = 16;
 
+    /** Initializes the root directory and clears all open file slots. */
     bool initialize() noexcept {
         for (Node& node : nodes_) {
             node.used = false;

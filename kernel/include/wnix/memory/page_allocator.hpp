@@ -7,8 +7,13 @@ namespace wnix::memory {
 
 class PageAllocator {
   public:
+    /** Physical page size managed by this allocator. */
     static constexpr uintptr_t page_size = 4096;
 
+    /**
+     * Initializes a caller-owned bitmap for a contiguous physical address range.
+     * All pages begin as used until added regions make them available.
+     */
     bool initialize(uintptr_t physical_base, size_t page_count, uint8_t* bitmap,
                     size_t bitmap_size) noexcept {
         if (physical_base % page_size != 0 || page_count == 0 || bitmap == nullptr) {

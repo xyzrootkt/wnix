@@ -96,6 +96,10 @@ struct __attribute__((packed)) Hpet {
 
 class AcpiContext {
   public:
+    /**
+     * Validates an RSDP and resolves its RSDT or XSDT table directory.
+     * The supplied address must be accessible by the kernel.
+     */
     bool initialize(std::uintptr_t rsdp_address) noexcept {
         if (rsdp_address == 0) {
             return false;
@@ -197,6 +201,7 @@ struct MadtInfo {
     std::uint32_t override_interrupts[64]{};
 };
 
+/** Parses processor, I/O APIC, override, and address-override entries from MADT/APIC. */
 inline bool enumerate_madt(const Madt* madt, MadtInfo& info) noexcept {
     if (madt == nullptr || madt->header.length < sizeof(Madt)) {
         return false;

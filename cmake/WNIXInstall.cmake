@@ -33,6 +33,12 @@ function(wnix_install_toolchain)
         PATTERN "CMakeCache.txt" EXCLUDE
     )
 
+    install(
+        DIRECTORY "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/../docs/"
+        DESTINATION "${CMAKE_INSTALL_DATADIR}/wnix/docs"
+        PATTERN "build" EXCLUDE
+    )
+
     if(WNIX_LIMINE_DIR)
         foreach(file IN ITEMS
                 limine-bios.sys

@@ -33,6 +33,21 @@ SECTIONS
         *(.data .data.*)
     } :data
 
+    .preinit_array ALIGN(8) : AT(ADDR(.preinit_array) - KERNEL_VMA)
+    {
+        PROVIDE_HIDDEN(__preinit_array_start = .);
+        KEEP(*(.preinit_array))
+        PROVIDE_HIDDEN(__preinit_array_end = .);
+    } :data
+
+    .init_array ALIGN(8) : AT(ADDR(.init_array) - KERNEL_VMA)
+    {
+        PROVIDE_HIDDEN(__init_array_start = .);
+        KEEP(*(SORT_BY_INIT_PRIORITY(.init_array.*)))
+        KEEP(*(.init_array))
+        PROVIDE_HIDDEN(__init_array_end = .);
+    } :data
+
     .bss ALIGN(4K) (NOLOAD) : AT(ADDR(.bss) - KERNEL_VMA)
     {
         *(COMMON)

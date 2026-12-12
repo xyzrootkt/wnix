@@ -34,6 +34,44 @@ bool valid_color(wnix::ConsoleColor color) {
     return static_cast<std::uint8_t>(color) <= static_cast<std::uint8_t>(wnix::ConsoleColor::grey);
 }
 
+wnix::ConsoleColor nearest_console_color(std::uint8_t red, std::uint8_t green, std::uint8_t blue,
+                                         bool& bright) {
+    constexpr std::uint8_t normal[8][3] = {{0, 0, 0},     {170, 0, 0},    {0, 170, 0},
+                                           {170, 85, 0},  {0, 0, 170},    {170, 0, 170},
+                                           {0, 170, 170}, {170, 170, 170}};
+    constexpr std::uint8_t bright_palette[8][3] = {{85, 85, 85},   {255, 85, 85},  {85, 255, 85},
+                                                   {255, 255, 85}, {85, 85, 255},  {255, 85, 255},
+                                                   {85, 255, 255}, {255, 255, 255}};
+
+    std::uint64_t nearest_distance = UINT64_MAX;
+    wnix::ConsoleColor nearest = wnix::ConsoleColor::black;
+    bright = false;
+    for (std::size_t index = 0; index < 8; ++index) {
+        const auto normal_distance =
+            static_cast<std::uint64_t>((red - normal[index][0]) * (red - normal[index][0])) +
+            static_cast<std::uint64_t>((green - normal[index][1]) * (green - normal[index][1])) +
+            static_cast<std::uint64_t>((blue - normal[index][2]) * (blue - normal[index][2]));
+        if (normal_distance < nearest_distance) {
+            nearest_distance = normal_distance;
+            nearest = static_cast<wnix::ConsoleColor>(index);
+            bright = false;
+        }
+        const auto bright_distance =
+            static_cast<std::uint64_t>((red - bright_palette[index][0]) *
+                                       (red - bright_palette[index][0])) +
+            static_cast<std::uint64_t>((green - bright_palette[index][1]) *
+                                       (green - bright_palette[index][1])) +
+            static_cast<std::uint64_t>((blue - bright_palette[index][2]) *
+                                       (blue - bright_palette[index][2]));
+        if (bright_distance < nearest_distance) {
+            nearest_distance = bright_distance;
+            nearest = static_cast<wnix::ConsoleColor>(index);
+            bright = true;
+        }
+    }
+    return nearest;
+}
+
 bool write_formatted_text(std::string_view text) {
     std::size_t start = 0;
     for (std::size_t index = 0; index < text.size(); ++index) {
@@ -763,6 +801,8 @@ int scan_buffer(const char* input, const char* format, ...) {
 namespace wnix::detail {
 
 extern flanterm_context* console_context;
+using FramebufferInfo = wnix::FramebufferInfo;
+extern FramebufferInfo framebuffer_info_value;
 
 } // namespace wnix::detail
 
@@ -974,6 +1014,18 @@ bool set_background_color(ConsoleColor color, bool bright) {
     return true;
 }
 
+bool set_foreground_rgb(std::uint8_t red, std::uint8_t green, std::uint8_t blue) {
+    bool bright = false;
+    const ConsoleColor color = nearest_console_color(red, green, blue, bright);
+    return set_foreground_color(color, bright);
+}
+
+bool set_background_rgb(std::uint8_t red, std::uint8_t green, std::uint8_t blue) {
+    bool bright = false;
+    const ConsoleColor color = nearest_console_color(red, green, blue, bright);
+    return set_background_color(color, bright);
+}
+
 bool reset_text_colors() {
     if (detail::console_context == nullptr) {
         return false;
@@ -989,6 +1041,66 @@ bool dimensions(std::size_t& columns, std::size_t& rows) {
     }
     flanterm_get_dimensions(detail::console_context, &columns, &rows);
     return true;
+}
+
+bool framebuffer_info(FramebufferInfo& info) noexcept {
+    if (detail::framebuffer_info_value.address == nullptr) {
+        return false;
+    }
+    info = detail::framebuffer_info_value;
+    return true;
+}
+
+std::uint32_t pack_rgb(std::uint8_t red, std::uint8_t green, std::uint8_t blue) noexcept {
+    const FramebufferInfo& info = detail::framebuffer_info_value;
+    const std::uint32_t red_value =
+        (static_cast<std::uint32_t>(red) * ((1U << info.red_mask_size) - 1U)) / 255U;
+    const std::uint32_t green_value =
+        (static_cast<std::uint32_t>(green) * ((1U << info.green_mask_size) - 1U)) / 255U;
+    const std::uint32_t blue_value =
+        (static_cast<std::uint32_t>(blue) * ((1U << info.blue_mask_size) - 1U)) / 255U;
+    return (red_value << info.red_mask_shift) | (green_value << info.green_mask_shift) |
+           (blue_value << info.blue_mask_shift);
+}
+
+bool set_pixel(std::size_t x, std::size_t y, std::uint8_t red, std::uint8_t green,
+               std::uint8_t blue) noexcept {
+    const FramebufferInfo& info = detail::framebuffer_info_value;
+    if (info.address == nullptr || info.bpp != 32 || x >= info.width || y >= info.height) {
+        return false;
+    }
+    auto* row = reinterpret_cast<std::uint8_t*>(info.address) + y * info.pitch;
+    reinterpret_cast<std::uint32_t*>(row)[x] = pack_rgb(red, green, blue);
+    return true;
+}
+
+bool fill_rect(std::size_t x, std::size_t y, std::size_t width, std::size_t height,
+               std::uint8_t red, std::uint8_t green, std::uint8_t blue) noexcept {
+    if (width == 0 || height == 0) {
+        return true;
+    }
+    const FramebufferInfo& info = detail::framebuffer_info_value;
+    if (info.address == nullptr || x >= info.width || y >= info.height) {
+        return false;
+    }
+    const std::size_t right = x + width < info.width ? x + width : info.width;
+    const std::size_t bottom = y + height < info.height ? y + height : info.height;
+    for (std::size_t row = y; row < bottom; ++row) {
+        for (std::size_t column = x; column < right; ++column) {
+            if (!set_pixel(column, row, red, green, blue)) {
+                return false;
+            }
+        }
+    }
+    return true;
+}
+
+bool clear_framebuffer(std::uint8_t red, std::uint8_t green, std::uint8_t blue) noexcept {
+    const FramebufferInfo& info = detail::framebuffer_info_value;
+    if (info.address == nullptr) {
+        return false;
+    }
+    return fill_rect(0, 0, info.width, info.height, red, green, blue);
 }
 
 bool initialize_input() noexcept {

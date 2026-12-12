@@ -14,6 +14,8 @@ struct flanterm_context {};
 
 namespace wnix::detail {
 extern flanterm_context* console_context;
+using FramebufferInfo = wnix::FramebufferInfo;
+extern FramebufferInfo framebuffer_info_value;
 int scan_buffer(const char* input, const char* format, ...);
 } // namespace wnix::detail
 
@@ -33,6 +35,7 @@ bool matches(std::string_view expected) {
 namespace wnix::detail {
 
 flanterm_context* console_context = nullptr;
+FramebufferInfo framebuffer_info_value;
 
 } // namespace wnix::detail
 
@@ -78,6 +81,19 @@ extern "C" void flanterm_clear(flanterm_context*, bool) {}
 
 int main() {
     wnix::detail::console_context = &test_context;
+
+    std::uint32_t framebuffer[2 * 3] = {};
+    wnix::detail::framebuffer_info_value = {
+        framebuffer, 3, 2, 3 * sizeof(std::uint32_t), 32, 8, 16, 8, 8, 8, 0};
+    wnix::FramebufferInfo info;
+    if (!wnix::framebuffer_info(info) || info.width != 3 || info.height != 2 ||
+        !wnix::set_pixel(1, 1, 255, 128, 64) ||
+        framebuffer[1 + 1 * 3] != ((255U << 16U) | (128U << 8U) | 64U) ||
+        !wnix::fill_rect(0, 0, 2, 1, 10, 20, 30) ||
+        framebuffer[0] != ((10U << 16U) | (20U << 8U) | 30U) ||
+        framebuffer[1] != ((10U << 16U) | (20U << 8U) | 30U) || !wnix::clear_framebuffer(0, 0, 0)) {
+        return 13;
+    }
 
     if (!wnix::write_hex(0) || !matches("0x0")) {
         return 1;

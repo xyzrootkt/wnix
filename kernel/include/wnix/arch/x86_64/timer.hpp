@@ -12,6 +12,7 @@ class PitTimer {
   public:
     static constexpr std::uint32_t base_frequency = 1193182;
 
+    /** Configures PIT channel 0 for the requested frequency. */
     bool initialize(std::uint32_t frequency = 1000) noexcept {
         if (frequency == 0 || frequency > base_frequency) {
             return false;
@@ -62,6 +63,7 @@ class PitTimer {
 
 class HpetTimer {
   public:
+    /** Initializes an HPET at the physical base found in the ACPI HPET table. */
     bool initialize(const wnix::acpi::Hpet* hpet) noexcept {
         if (hpet == nullptr || hpet->base_address.address_space != 0 ||
             hpet->base_address.address == 0) {

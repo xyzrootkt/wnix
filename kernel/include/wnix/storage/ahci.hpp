@@ -60,6 +60,7 @@ struct AhciPrdtEntry {
 
 class AhciPort {
   public:
+    /** One AHCI port backed by caller-mapped command and FIS structures. */
     AhciPort() = default;
 
     bool initialize(std::uintptr_t hba_address, std::uint32_t port_index,
@@ -224,6 +225,7 @@ class AhciPort {
 
 class AhciController {
   public:
+    /** Initializes a memory-mapped AHCI host bus adapter. */
     bool initialize(std::uintptr_t hba_address) noexcept {
         if (hba_address == 0) {
             return false;

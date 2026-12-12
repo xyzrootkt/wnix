@@ -4,7 +4,7 @@ BUILD_DIR ?= build
 FORMAT_DIRS := tools/wnix kernel/include kernel/runtime tests templates examples
 EXAMPLE_DIRS := $(patsubst %/CMakeLists.txt,%,$(wildcard examples/*/CMakeLists.txt))
 
-.PHONY: all configure test examples format format-check install help
+.PHONY: all configure test examples docs docs-clean format format-check install help
 
 all: configure
 	$(CMAKE) --build "$(BUILD_DIR)"
@@ -37,11 +37,26 @@ format-check:
 install: all
 	$(CMAKE) --install "$(BUILD_DIR)"
 
+docs:
+	@set -eu; \
+	if command -v doxygen >/dev/null 2>&1; then \
+		doxygen docs/Doxyfile; \
+		printf 'Built documentation: build/docs/html/index.html\n'; \
+	else \
+		printf 'doxygen is not installed\n' >&2; \
+		exit 127; \
+	fi
+
+docs-clean:
+	rm -rf -- build/docs
+
 help:
 	@printf '%s\n' \
 		'make [all]       Configure and build the SDK, CLI, and tests' \
 		'make test        Build and run the test suite' \
 		'make examples    Build projects under examples/' \
+		'make docs        Generate dynamic API documentation with Doxygen' \
+		'make docs-clean  Remove generated documentation' \
 		'make format      Format project C/C++ sources with clang-format' \
 		'make format-check Check source formatting without changing files' \
 		'make install     Build and install wnix' \

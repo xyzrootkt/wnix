@@ -10,6 +10,7 @@
 #include <wnix/memory/limine_memory_map.hpp>
 #include <wnix/memory/page_allocator.hpp>
 #include <wnix/storage/ahci.hpp>
+#include <wnix/version.hpp>
 
 #include <cstdint>
 
@@ -65,6 +66,8 @@ void exception_handler(InterruptFrame& frame) noexcept {
 extern "C" void kmain() {
     serial.initialize();
     serial.writeln("wnix kernel booting");
+    serial.write("WNIX Kernel version: ");
+    serial.writeln(wnix::VERSION);
 
     if (!LIMINE_BASE_REVISION_SUPPORTED(limine_base_revision)) {
         wnix::debug::panic(serial, "Limine base revision is unsupported");
@@ -91,6 +94,12 @@ extern "C" void kmain() {
 
     console_ready = true;
     serial.writeln("Framebuffer console initialized");
+
+    wnix::set_foreground_rgb(255, 128, 64);
+    wnix::fill_rect(20, 20, 64, 16, 32, 64, 128);
+    wnix::writef("WNIX Kernel version: %s\r\n", wnix::VERSION);
+    wnix::writeln("Standard");
+    wnix::reset_text_colors();
 
     if (!wnix::writeln("Standard framebuffer console") ||
         !wnix::writeln("Enter values using the keyboard or COM1 serial input.")) {

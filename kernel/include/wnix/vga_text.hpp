@@ -24,6 +24,7 @@ enum class VgaColor : uint8_t {
     white = 15
 };
 
+/** Direct writer for the legacy VGA text framebuffer at physical address 0xB8000. */
 class VgaTextMode {
   public:
     static constexpr size_t width = 80;

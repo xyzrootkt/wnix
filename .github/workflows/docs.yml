@@ -29,21 +29,22 @@ jobs:
 
       - name: Build documentation
         run: |
-          echo "=== Working directory ==="
-          pwd
-
-          echo "=== Documentation sources ==="
-          find docs kernel/include -type f
-
-          echo "=== Build ==="
           mkdir -p build/docs
           doxygen docs/Doxyfile
 
-          echo "=== Generated HTML ==="
-          find build/docs/html -maxdepth 2 -type f | head -100
+      - name: Validate documentation
+        run: |
+          echo "=== Generated HTML pages ==="
+          find build/docs/html -type f -name '*.html' | sort
 
-          echo "=== HTML size ==="
+          echo "=== Statistics ==="
+          echo "HTML pages: $(find build/docs/html -type f -name '*.html' | wc -l)"
+          echo "Total files: $(find build/docs/html -type f | wc -l)"
           du -sh build/docs/html
+
+          echo "=== Validation ==="
+          test -s build/docs/html/index.html
+          test "$(find build/docs/html -type f -name '*.html' | wc -l)" -gt 3
 
       - name: Setup Pages
         uses: actions/configure-pages@v5

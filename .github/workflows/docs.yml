@@ -28,7 +28,10 @@ jobs:
           sudo apt-get install --no-install-recommends doxygen graphviz
 
       - name: Build documentation
-        run: doxygen docs/Doxyfile
+        run: |
+          mkdir -p build/docs
+          doxygen docs/Doxyfile
+          test -f build/docs/html/index.html
 
       - name: Setup Pages
         uses: actions/configure-pages@v5

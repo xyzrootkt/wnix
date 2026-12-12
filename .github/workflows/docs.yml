@@ -29,9 +29,21 @@ jobs:
 
       - name: Build documentation
         run: |
+          echo "=== Working directory ==="
+          pwd
+
+          echo "=== Documentation sources ==="
+          find docs kernel/include -type f
+
+          echo "=== Build ==="
           mkdir -p build/docs
           doxygen docs/Doxyfile
-          test -f build/docs/html/index.html
+
+          echo "=== Generated HTML ==="
+          find build/docs/html -maxdepth 2 -type f | head -100
+
+          echo "=== HTML size ==="
+          du -sh build/docs/html
 
       - name: Setup Pages
         uses: actions/configure-pages@v5

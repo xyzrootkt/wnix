@@ -86,6 +86,18 @@ class PageAllocator {
         return page_count_;
     }
 
+    bool initialized() const noexcept {
+        return bitmap_ != nullptr;
+    }
+
+    uintptr_t physical_base() const noexcept {
+        return physical_base_;
+    }
+
+    size_t size_bytes() const noexcept {
+        return page_count_ * page_size;
+    }
+
     size_t free_page_count() const noexcept {
         size_t free_pages = 0;
         for (size_t page = 0; page < page_count_; ++page) {

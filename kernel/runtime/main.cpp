@@ -1,6 +1,4 @@
-#include "wnix/console.hpp"
 #include <wnix/limine.h>
-#include <wnix/version.hpp>
 
 using InitFunction = void (*)();
 
@@ -16,6 +14,10 @@ __attribute__((used, section(".limine_requests"))) volatile uint64_t limine_base
 __attribute__((used,
                section(".limine_requests_end"))) volatile uint64_t limine_requests_end_marker[] =
     LIMINE_REQUESTS_END_MARKER;
+
+__attribute__((used,
+               section(".limine_requests"))) volatile limine_rsdp_request limine_rsdp_request = {
+    .id = LIMINE_RSDP_REQUEST_ID, .revision = 0, .response = nullptr};
 
 extern InitFunction __preinit_array_start[];
 extern InitFunction __preinit_array_end[];
@@ -38,8 +40,6 @@ void kmain();
         (*initializer)();
     }
 
-    wnix::writef("WNIX Version: %d", wnix::VERSION);
-
     kmain();
     asm volatile("cli");
     for (;;) {
@@ -48,5 +48,18 @@ void kmain();
 }
 
 [[noreturn]] __attribute__((naked)) void _start() {
-    asm volatile("cli\n\tcld\n\tandq $-16, %rsp\n\tcall wnix_runtime_start\n\t1:\thlt\n\tjmp 1b");
+    asm volatile("cli\n\t"
+                 "cld\n\t"
+                 "mov %cr0, %rax\n\t"
+                 "and $0xfffffffffffffffB, %rax\n\t"
+                 "or $0x2, %rax\n\t"
+                 "mov %rax, %cr0\n\t"
+                 "mov %cr4, %rax\n\t"
+                 "or $0x600, %rax\n\t"
+                 "mov %rax, %cr4\n\t"
+                 "fninit\n\t"
+                 "andq $-16, %rsp\n\t"
+                 "call wnix_runtime_start\n\t"
+                 "1:\thlt\n\t"
+                 "jmp 1b");
 }

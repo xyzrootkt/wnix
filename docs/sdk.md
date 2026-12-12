@@ -5,6 +5,9 @@ directory. The startup runtime runs global C++ constructors before calling `kmai
 not bundle a full C++ standard library or automatically discover and reserve the kernel's physical
 memory.
 
+The x86_64 startup entry initializes SSE support and enables the x87 FPU before running constructors.
+This keeps freestanding C++ code valid immediately after Limine transfers control.
+
 ## VGA text output
 
 Include `<wnix/vga_text.hpp>` and create a `VgaTextMode`:
@@ -109,6 +112,30 @@ The allocator is single-threaded and only manages the range provided to `initial
 with Limine's memory map and reserve the kernel, bootloader data, bitmap, and other occupied memory
 before allocating pages.
 
+`<wnix/memory/limine_memory_map.hpp>` adds
+`wnix::memory::add_limine_usable_regions(allocator, response)`. Declare a Limine memory-map request
+in your kernel:
+
+```cpp
+__attribute__((used, section(".limine_requests")))
+volatile limine_memmap_request memory_map_request = {
+    .id = LIMINE_MEMMAP_REQUEST_ID, .revision = 0, .response = nullptr
+};
+```
+
+After initializing the allocator, pass the response to the helper:
+
+```cpp
+if (memory_map_request.response == nullptr ||
+    !wnix::memory::add_limine_usable_regions(pages, *memory_map_request.response)) {
+    return;
+}
+```
+
+It makes only fully contained pages from `LIMINE_MEMMAP_USABLE` entries available; other memory
+types and partial boundary pages stay reserved after allocator initialization. The allocator's own
+bitmap must still be reserved if it lies in a usable region.
+
 ## Serial diagnostics and panic handling
 
 `<wnix/arch/x86_64/serial.hpp>` provides `SerialPort`, a polling 16550 UART writer that defaults to
@@ -129,3 +156,83 @@ serial.writeln();
 to serial and to the framebuffer console if it has been initialized, disables interrupts, and
 halts the CPU. `wnix::debug::halt()` is available when a caller has already emitted its own
 diagnostic. These APIs require x86_64 kernel privilege and port I/O access.
+
+## Virtual filesystems
+
+`<wnix/fs/vfs.hpp>` provides a fixed-capacity in-memory filesystem for kernel startup and driver
+interfaces:
+
+```cpp
+wnix::fs::VirtualFileSystem vfs;
+vfs.initialize();
+vfs.create_directory("/boot");
+uint8_t buffer[512];
+vfs.create_file("/boot/config", buffer, sizeof(buffer));
+const int handle = vfs.open("/boot/config");
+vfs.write(handle, reinterpret_cast<const uint8_t*>("x"), 1);
+vfs.close(handle);
+```
+
+It supports 64 nodes, 16 open files, exact-path lookup, read, write, seek, and open/close.
+Files use caller-owned storage and do not allocate.
+
+## ACPI and PCI
+
+`<wnix/acpi/acpi.hpp>` provides RSDP validation and RSDT/XSDT table lookup:
+
+```cpp
+wnix::acpi::AcpiContext acpi;
+acpi.initialize(hhdm_address);
+const auto* facp = acpi.find_table("FACP");
+```
+
+The header also exposes packed `Madt`, `Hpet`, and `enumerate_madt()` structures for APIC discovery:
+
+```cpp
+const auto* madt = acpi.madt();
+wnix::acpi::MadtInfo info;
+if (wnix::acpi::enumerate_madt(madt, info)) {
+    for (size_t i = 0; i < info.processor_count; ++i) {
+        serial.write_decimal(info.processor_apic_ids[i]);
+    }
+}
+```
+
+`<wnix/arch/x86_64/pci.hpp>` provides PCI configuration-port access and bounded enumeration across
+256 buses. `enumerate_pci()` fills caller storage, and `pci_bar()` reads BAR0-BAR5.
+
+## AHCI
+
+`<wnix/storage/ahci.hpp>` provides AHCI HBA structures, controller enumeration, port activation,
+and polling 28-bit LBA read/write commands:
+
+```cpp
+wnix::storage::AhciController ahci;
+ahci.initialize(hba_virtual_address);
+
+wnix::storage::AhciPort port;
+if (ahci.port(0, port, command_list_address, received_fis_address,
+              command_table_address)) {
+    port.read_sectors(0, 1, sector_buffer);
+}
+```
+
+The caller owns and maps command-list, received-FIS, command-table, and data-buffer memory.
+
+## Timers
+
+`<wnix/arch/x86_64/timer.hpp>` provides PIT and HPET timing helpers:
+
+```cpp
+wnix::arch::x86_64::PitTimer pit;
+pit.initialize(1000);
+pit.sleep(10);
+
+wnix::arch::x86_64::HpetTimer hpet;
+if (hpet.initialize(acpi.hpet())) {
+    hpet.sleep(10);
+}
+```
+
+PIT 0 is always available on legacy PC hardware. HPET uses the ACPI HPET base and requires the
+caller to provide its mapped virtual address in the HPET ACPI GAS.

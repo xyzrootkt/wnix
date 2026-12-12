@@ -1,9 +1,9 @@
 # SDK APIs
 
-Headers are installed under `include/wnix` and copied into each generated project's `wnix/include`
-directory. The startup runtime runs global C++ constructors before calling `kmain`, but the SDK does
-not bundle a full C++ standard library or automatically discover and reserve the kernel's physical
-memory.
+Headers and runtime sources are provided by the installed wnix SDK. Generated projects contain no
+copied `wnix/` directory and are configured by `wnix` with the SDK CMake and include paths. The
+startup runtime runs global C++ constructors before calling `kmain`, but the SDK does not bundle a
+full C++ standard library or automatically discover and reserve the kernel's physical memory.
 
 The x86_64 startup entry initializes SSE support and enables the x87 FPU before running constructors.
 This keeps freestanding C++ code valid immediately after Limine transfers control.

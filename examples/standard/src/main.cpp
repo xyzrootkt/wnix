@@ -1,8 +1,15 @@
+#include <wnix/acpi/acpi.hpp>
 #include <wnix/arch/x86_64/interrupts.hpp>
+#include <wnix/arch/x86_64/pci.hpp>
 #include <wnix/arch/x86_64/port_io.hpp>
+#include <wnix/arch/x86_64/timer.hpp>
 #include <wnix/console.hpp>
 #include <wnix/debug/panic.hpp>
+#include <wnix/fs/vfs.hpp>
 #include <wnix/limine.h>
+#include <wnix/memory/limine_memory_map.hpp>
+#include <wnix/memory/page_allocator.hpp>
+#include <wnix/storage/ahci.hpp>
 
 #include <cstdint>
 

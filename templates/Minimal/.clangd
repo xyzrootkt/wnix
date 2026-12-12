@@ -1,5 +1,4 @@
 CompileFlags:
-  CompilationDatabase: ../../build
+  CompilationDatabase: build
   Add:
     - -std=c++20
-    - -I../../../kernel/include

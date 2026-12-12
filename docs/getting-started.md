@@ -28,8 +28,8 @@ cd my-kernel
 repository. Use `--output DIRECTORY` to choose another parent directory or `--no-git` to skip Git
 initialization. Project names may contain letters, numbers, underscores, and hyphens.
 
-Generated projects include their own SDK headers, CMake modules, runtime sources, and bundled
-Flanterm files; they do not depend on the wnix checkout after generation.
+Generated projects reference the installed SDK CMake modules, headers, runtime sources, and bundled
+Flanterm files. They do not contain or copy a `wnix/` directory.
 
 ## Build and boot
 
@@ -38,7 +38,7 @@ Build the kernel ELF and create a bootable ISO:
 ```sh
 wnix elf
 wnix iso
-qemu-system-x86_64 -cdrom build/my-kernel.iso
+wnix run
 ```
 
 The default ISO uses a framebuffer display. `-serial stdio` only shows output written to a serial

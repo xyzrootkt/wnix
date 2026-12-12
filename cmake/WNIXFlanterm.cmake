@@ -8,18 +8,26 @@ function(wnix_enable_flanterm target)
         message(FATAL_ERROR "wnix_enable_flanterm(${target}): enable C in the project languages")
     endif()
 
-    set(flanterm_source_dir "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/../third_party/flanterm/src")
+    set(sdk_base "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/..")
+    set(flanterm_source_dir "${sdk_base}/third_party/flanterm/src")
+    if(NOT IS_DIRECTORY "${flanterm_source_dir}")
+        set(flanterm_source_dir "${sdk_base}/kernel/third_party/flanterm/src")
+    endif()
+    set(runtime_directory "${sdk_base}/runtime")
+    if(NOT IS_DIRECTORY "${runtime_directory}")
+        set(runtime_directory "${sdk_base}/kernel/runtime")
+    endif()
     set(flanterm_sources
         "${flanterm_source_dir}/flanterm.c"
         "${flanterm_source_dir}/flanterm_backends/fb.c"
     )
-    set(memory_source "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/../runtime/memory.cpp")
-    set(console_init_source "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/../runtime/flanterm_init.cpp")
+    set(memory_source "${runtime_directory}/memory.cpp")
+    set(console_init_source "${runtime_directory}/flanterm_init.cpp")
     target_sources(${target} PRIVATE
         ${flanterm_sources}
         "${memory_source}"
         "${console_init_source}"
-        "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/../runtime/flanterm.cpp"
+        "${runtime_directory}/flanterm.cpp"
     )
     target_include_directories(${target} PRIVATE "${flanterm_source_dir}")
     set_target_properties(${target} PROPERTIES

@@ -22,12 +22,12 @@ wnix iso
 
 Without Nix, build the CLI with `cmake -S . -B build && cmake --build build --target wnix`, then run `build/tools/wnix/wnix templates` or `build/tools/wnix/wnix new my-kernel --template VGA`. The CLI can also be built on its own with `cd tools/wnix && cmake -S . -B build`.
 
-The C++ CLI embeds templates, CMake files, SDK headers, and Flanterm source into its executable at build time. Generated projects contain the SDK and dependency files needed to build independently of the wnix checkout. Projects are initialized as Git repositories by default; pass `--no-git` to skip this. `Minimal` starts with a Limine-ready halt loop; `VGA` adds VGA text output; `standard` initializes a Flanterm framebuffer console with `wnix::write`, `wnix::writeln`, `wnix::write_hex`, `wnix::write_decimal`, `wnix::writef`, and formatted keyboard/serial input.
+The C++ CLI embeds templates and uses the installed SDK CMake modules, headers, runtime sources, and Flanterm dependencies for builds. Generated projects contain no copied `wnix/` directory. Projects are initialized as Git repositories by default; pass `--no-git` to skip this. `Minimal` starts with a Limine-ready halt loop; `VGA` adds VGA text output; `standard` initializes a Flanterm framebuffer console with `wnix::write`, `wnix::writeln`, `wnix::write_hex`, `wnix::write_decimal`, `wnix::writef`, formatted keyboard/serial input, ACPI, VFS, PCI/AHCI, memory, and timer APIs.
 
-`wnix elf` builds the project and reports its ELF path. `wnix iso` builds a hybrid BIOS/UEFI Limine ISO named after the project under `build/` and requires Limine v11.x-binary plus `xorriso`. If the project has no `limine.conf`, wnix generates a default boot entry in the ISO staging directory. The Nix dev shell provides the required tools; outside Nix, set `WNIX_LIMINE_DIR` to the directory containing the Limine boot files and ensure `limine` and `xorriso` are on `PATH`.
+`wnix elf` builds the project and reports its ELF path. `wnix iso` builds a hybrid BIOS/UEFI Limine ISO named after the project under `build/` and requires Limine v11.x-binary plus `xorriso`. `wnix run` builds and launches that ISO in QEMU. If the project has no `limine.conf`, wnix generates a default boot entry in the ISO staging directory. The Nix dev shell provides the required tools; outside Nix, set `WNIX_LIMINE_DIR` to the directory containing the Limine boot files and ensure `limine` and `xorriso` are on `PATH`.
 
-Run `wnix update` from a generated project root to refresh its bundled SDK headers and runtime
-sources from the current CLI's embedded assets.
+Run `wnix update` from a generated project root to verify and print the SDK paths currently used
+by the CLI.
 
 ## SDK headers
 

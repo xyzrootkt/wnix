@@ -16,6 +16,88 @@
 
 namespace {
 
+struct SdkPaths {
+    std::filesystem::path cmake_directory;
+    std::filesystem::path include_directory;
+};
+
+std::string shell_quote(const std::filesystem::path& path) {
+    std::string result = "'";
+    std::string value = path.string();
+    size_t position = 0;
+    while ((position = value.find('\'', position)) != std::string::npos) {
+        value.replace(position, 1, "'\\''");
+        position += 4;
+    }
+    result += value;
+    result += "'";
+    return result;
+}
+
+bool valid_sdk_paths(const SdkPaths& paths) {
+    const std::filesystem::path main_module = paths.cmake_directory / "WNIX.cmake";
+    const std::filesystem::path flanterm_module =
+        paths.cmake_directory / "WNIXFlanterm.cmake";
+    if (!std::filesystem::is_regular_file(main_module) ||
+        !std::filesystem::is_regular_file(flanterm_module) ||
+        !std::filesystem::is_directory(paths.include_directory)) {
+        return false;
+    }
+    std::ifstream flanterm(flanterm_module);
+    if (!flanterm) {
+        return false;
+    }
+    std::string flanterm_content((std::istreambuf_iterator<char>(flanterm)),
+                                 std::istreambuf_iterator<char>());
+    return flanterm_content.find("function(wnix_enable_flanterm target) if") ==
+               std::string::npos &&
+           flanterm_content.find("${ flanterm_sources") == std::string::npos;
+}
+
+SdkPaths find_sdk_paths() {
+    std::vector<SdkPaths> candidates;
+
+    if (const char* cmake_directory = std::getenv("WNIX_SDK_CMAKE_DIR")) {
+        if (const char* include_directory = std::getenv("WNIX_SDK_INCLUDE_DIR")) {
+            candidates.push_back({cmake_directory, include_directory});
+        }
+    }
+    std::filesystem::path ancestor = std::filesystem::current_path();
+    for (int depth = 0; depth < 6 && !ancestor.empty();
+         ++depth, ancestor = ancestor.parent_path()) {
+        candidates.push_back({ancestor / "cmake", ancestor / "kernel/include"});
+    }
+
+    try {
+        const std::filesystem::path executable = std::filesystem::canonical("/proc/self/exe");
+        candidates.push_back({executable.parent_path().parent_path() / "share/wnix/cmake",
+                              executable.parent_path().parent_path() / "include"});
+        std::filesystem::path ancestor = executable.parent_path();
+        for (int depth = 0; depth < 6 && !ancestor.empty();
+             ++depth, ancestor = ancestor.parent_path()) {
+            candidates.push_back({ancestor / "cmake", ancestor / "kernel/include"});
+        }
+    } catch (const std::filesystem::filesystem_error&) {
+    }
+
+    if (const char* install_prefix = std::getenv("WNIX_INSTALL_PREFIX")) {
+        candidates.push_back({std::filesystem::path(install_prefix) / "share/wnix/cmake",
+                              std::filesystem::path(install_prefix) / "include"});
+    }
+    if (const char* home = std::getenv("HOME")) {
+        candidates.push_back({std::filesystem::path(home) / ".local/share/wnix/share/wnix/cmake",
+                              std::filesystem::path(home) / ".local/share/wnix/include"});
+    }
+
+    for (const SdkPaths& candidate : candidates) {
+        if (valid_sdk_paths(candidate)) {
+            return candidate;
+        }
+    }
+    throw std::runtime_error("wnix SDK is not installed; set WNIX_SDK_CMAKE_DIR and "
+                             "WNIX_SDK_INCLUDE_DIR");
+}
+
 std::string decode_hex(std::string_view hex) {
     if (hex.size() % 2 != 0) {
         throw std::runtime_error("embedded asset has invalid hexadecimal data");
@@ -129,45 +211,10 @@ int update_sdk() {
     if (!std::filesystem::is_regular_file("CMakeLists.txt")) {
         throw std::runtime_error("run this command from a wnix project directory");
     }
-    if (!std::filesystem::is_directory("wnix")) {
-        throw std::runtime_error("wnix SDK directory not found in this project");
-    }
-
-    size_t updated_headers = 0;
-    size_t updated_runtime = 0;
-    for (const auto& asset : wnix_cli::assets) {
-        const std::string_view asset_path(asset.path);
-        const bool is_header = asset_path.starts_with("wnix/include/");
-        const bool is_runtime = asset_path.starts_with("wnix/runtime/");
-        if (!is_header && !is_runtime) {
-            continue;
-        }
-
-        const std::filesystem::path destination(asset_path);
-        std::filesystem::create_directories(destination.parent_path());
-        const std::string content = decode_hex(asset.hex);
-        std::ofstream file(destination, std::ios::binary | std::ios::trunc);
-        if (!file) {
-            throw std::runtime_error("cannot update SDK file: " + destination.string());
-        }
-        file.write(content.data(), static_cast<std::streamsize>(content.size()));
-        if (!file) {
-            throw std::runtime_error("cannot write SDK file: " + destination.string());
-        }
-
-        if (is_header) {
-            ++updated_headers;
-        } else {
-            ++updated_runtime;
-        }
-    }
-
-    if (updated_headers == 0 || updated_runtime == 0) {
-        throw std::runtime_error("embedded SDK headers or runtime files are missing");
-    }
-
-    std::cout << "Updated wnix SDK: " << updated_headers << " headers and " << updated_runtime
-              << " runtime files\n";
+    const SdkPaths sdk = find_sdk_paths();
+    std::cout << "Using wnix SDK:\n"
+              << "  CMake:  " << sdk.cmake_directory << "\n"
+              << "  Headers:" << sdk.include_directory << "\n";
     return 0;
 }
 
@@ -210,18 +257,12 @@ int create_project(std::string_view name, std::string_view requested_template,
         std::filesystem::path relative_path;
         if (asset_path.starts_with(template_prefix)) {
             relative_path = asset_path.substr(template_prefix.size());
-        } else if (asset_path.starts_with("wnix/")) {
-            relative_path = asset_path;
         } else {
             continue;
         }
 
         std::string content = decode_hex(asset.hex);
         replace_template_variables(content, name);
-        if (relative_path == ".clangd") {
-            replace_all(content, "CompilationDatabase: ../../build", "CompilationDatabase: build");
-            replace_all(content, "-I../../../kernel/include", "-Iwnix/include");
-        }
 
         const std::filesystem::path destination_path = destination / relative_path;
         std::filesystem::create_directories(destination_path.parent_path());
@@ -272,7 +313,12 @@ std::filesystem::path build_kernel_elf() {
     if (!std::filesystem::is_regular_file("CMakeLists.txt")) {
         throw std::runtime_error("run this command from a kernel project directory");
     }
-    if (std::system("cmake -S . -B build") != 0) {
+    const SdkPaths sdk = find_sdk_paths();
+    const std::string configure = "cmake -S . -B build "
+                                  "-DWNIX_SDK_CMAKE_DIR=" +
+                                  shell_quote(sdk.cmake_directory) +
+                                  " -DWNIX_SDK_INCLUDE_DIR=" + shell_quote(sdk.include_directory);
+    if (std::system(configure.c_str()) != 0) {
         throw std::runtime_error("CMake configuration failed");
     }
     if (std::system("cmake --build build") != 0) {
@@ -400,13 +446,36 @@ int build_iso() {
     return 0;
 }
 
+int run_iso() {
+    if (std::system("qemu-system-x86_64 --version >/dev/null 2>&1") != 0) {
+        throw std::runtime_error("qemu-system-x86_64 was not found on PATH");
+    }
+
+    build_iso();
+    const auto elf = build_kernel_elf();
+    const std::filesystem::path iso =
+        std::filesystem::path("build") / (elf.stem().string() + ".iso");
+    if (!std::filesystem::is_regular_file(iso)) {
+        throw std::runtime_error("expected bootable ISO not found: " + iso.string());
+    }
+
+    const std::string command = "qemu-system-x86_64 -cdrom " + shell_quote(iso) +
+                                " -m 256M -serial stdio -monitor none -no-reboot";
+    std::cout << "Running " << iso << '\n';
+    if (std::system(command.c_str()) != 0) {
+        throw std::runtime_error("QEMU exited with an error");
+    }
+    return 0;
+}
+
 void print_usage(std::ostream& output) {
     output << "usage:\n"
            << "  wnix templates\n"
            << "  wnix new NAME --template TEMPLATE [--output DIRECTORY] [--no-git]\n"
            << "  wnix update\n"
            << "  wnix elf\n"
-           << "  wnix iso\n";
+           << "  wnix iso\n"
+           << "  wnix run\n";
 }
 
 int run(int argc, char** argv) {
@@ -426,6 +495,9 @@ int run(int argc, char** argv) {
     }
     if (argc == 2 && std::string_view(argv[1]) == "iso") {
         return build_iso();
+    }
+    if (argc == 2 && std::string_view(argv[1]) == "run") {
+        return run_iso();
     }
 
     if (argc < 2 || std::string_view(argv[1]) != "new" || argc < 3) {

@@ -18,15 +18,14 @@ wnix new NAME --template TEMPLATE [--output DIRECTORY] [--no-git]
 - `--output` or `-o` chooses the parent directory. The default is the current directory.
 - Git is initialized by default. `--no-git` skips initialization.
 
-The command refuses to overwrite an existing destination. Generated projects include their own
-SDK and vendored dependencies.
+The command refuses to overwrite an existing destination. Generated projects use the installed
+SDK CMake modules, headers, runtime sources, and vendored dependencies; they do not copy a `wnix/`
+directory.
 
 ## `wnix update`
 
-Run this from a generated project root to refresh the bundled SDK headers and runtime sources in
-`wnix/include/` and `wnix/runtime/` using the assets embedded in the current CLI executable.
-Matching files are overwritten; additional project files are left untouched. CMake modules and
-vendored dependencies are not changed.
+Run this from a generated project root to verify and report the installed SDK paths. Updates are
+provided by reinstalling or upgrading wnix; project files are not modified.
 
 ## `wnix elf`
 
@@ -43,3 +42,8 @@ kernel.
 wnix searches for the required Limine boot files in `$WNIX_LIMINE_DIR` and then
 `~/.local/share/wnix/limine`. It also invokes `limine` and `xorriso`, which must be available on
 `PATH`. The Nix development shell supplies these tools.
+
+## `wnix run`
+
+Build the kernel, create its ISO, and launch `qemu-system-x86_64` with a 256 MiB RAM limit,
+COM1 attached to the terminal, and the generated ISO as the boot CD.

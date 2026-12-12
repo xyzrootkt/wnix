@@ -217,7 +217,7 @@ int main() {
 
     wnix::acpi::AcpiContext acpi;
     if (!acpi.initialize(reinterpret_cast<uintptr_t>(&rsdp)) || acpi.find_table("FACP") != &facp) {
-        return 21;
+        return 23;
     }
 
     alignas(16) std::uint8_t madt_bytes[64] = {};
@@ -249,10 +249,16 @@ int main() {
     madt.header.checksum = static_cast<uint8_t>(-madt_total);
 
     wnix::acpi::MadtInfo madt_info;
-    if (!wnix::acpi::enumerate_madt(&madt, madt_info) ||
-        madt_info.local_apic_address != 0xfee00000 || madt_info.processor_count != 1 ||
-        madt_info.processor_apic_ids[0] != 2 || madt_info.io_apic_count != 1 ||
-        madt_info.io_apic_addresses[0] != 0xfec00000) {
+    if (!wnix::acpi::enumerate_madt(&madt, madt_info)) {
+        return 24;
+    }
+    if (madt_info.local_apic_address != 0xfee00000) {
+        return 25;
+    }
+    if (madt_info.processor_count != 1 || madt_info.processor_apic_ids[0] != 2) {
+        return 26;
+    }
+    if (madt_info.io_apic_count != 1 || madt_info.io_apic_addresses[0] != 0xfec00000) {
         return 21;
     }
 
